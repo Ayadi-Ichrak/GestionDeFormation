@@ -2,6 +2,7 @@ package com.gestionformation.backend.security;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -31,7 +32,10 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOrigins(List.of("http://localhost:5173", "http://localhost:5174", "http://localhost:5175"));
+        config.setAllowedOriginPatterns(List.of(
+                "http://localhost:*",
+                "http://127.0.0.1:*"
+        ));
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));
         config.setAllowCredentials(true);
@@ -57,17 +61,20 @@ public class SecurityConfig {
                         // ✅ Stats — RESPONSABLE et ADMIN
                         .requestMatchers("/api/stats/**").hasAnyRole("RESPONSABLE", "ADMIN")
 
-                        // ✅ Tables secondaires — lecture USER/ADMIN, écriture ADMIN
-                        // GET accessible par tous les connectés, POST/PUT/DELETE réservés ADMIN
-                        .requestMatchers("/api/domaines/**").hasAnyRole("USER", "ADMIN", "RESPONSABLE")
-                        .requestMatchers("/api/profils/**").hasAnyRole("USER", "ADMIN", "RESPONSABLE")
-                        .requestMatchers("/api/structures/**").hasAnyRole("USER", "ADMIN", "RESPONSABLE")
-                        .requestMatchers("/api/employeurs/**").hasAnyRole("USER", "ADMIN", "RESPONSABLE")
+                        // ✅ Tables secondaires — lecture USER/RESPONSABLE/ADMIN, écriture ADMIN
+                        .requestMatchers(HttpMethod.GET, "/api/domaines/**").hasAnyRole("USER", "RESPONSABLE", "ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/profils/**").hasAnyRole("USER", "RESPONSABLE", "ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/structures/**").hasAnyRole("USER", "RESPONSABLE", "ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/employeurs/**").hasAnyRole("USER", "RESPONSABLE", "ADMIN")
+                        .requestMatchers("/api/domaines/**").hasRole("ADMIN")
+                        .requestMatchers("/api/profils/**").hasRole("ADMIN")
+                        .requestMatchers("/api/structures/**").hasRole("ADMIN")
+                        .requestMatchers("/api/employeurs/**").hasRole("ADMIN")
 
-                        // ✅ Formations, Formateurs, Participants — USER et ADMIN
-                        .requestMatchers("/api/formations/**").hasAnyRole("USER", "ADMIN")
-                        .requestMatchers("/api/formateurs/**").hasAnyRole("USER", "ADMIN")
-                        .requestMatchers("/api/participants/**").hasAnyRole("USER", "ADMIN")
+                        // ✅ Formations, Formateurs, Participants — USER, RESPONSABLE et ADMIN
+                        .requestMatchers("/api/formations/**").hasAnyRole("USER", "RESPONSABLE", "ADMIN")
+                        .requestMatchers("/api/formateurs/**").hasAnyRole("USER", "RESPONSABLE", "ADMIN")
+                        .requestMatchers("/api/participants/**").hasAnyRole("USER", "RESPONSABLE", "ADMIN")
 
                         .anyRequest().authenticated()
                 )
