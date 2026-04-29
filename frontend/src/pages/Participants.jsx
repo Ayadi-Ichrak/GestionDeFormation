@@ -197,7 +197,6 @@ function Participants() {
             <div className="filter-field">
               <label>Structure</label>
               <select value={structureFilter} onChange={(event) => setStructureFilter(event.target.value)}>
-                <option value="">Toutes les structures</option>
                 {structures.map((structure) => (
                   <option key={structure.id} value={structure.id}>
                     {structure.libelle}
@@ -209,7 +208,6 @@ function Participants() {
             <div className="filter-field">
               <label>Profil</label>
               <select value={profilFilter} onChange={(event) => setProfilFilter(event.target.value)}>
-                <option value="">Tous les profils</option>
                 {profils.map((profil) => (
                   <option key={profil.id} value={profil.id}>
                     {profil.libelle}
@@ -226,11 +224,6 @@ function Participants() {
                 placeholder="Rechercher un participant..."
               />
             </div>
-
-            <button className="ghost-button" type="button">
-              <Filter size={18} />
-              Filtres
-            </button>
           </div>
 
           <div className="crud-table-card panel">

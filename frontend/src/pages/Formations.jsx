@@ -220,7 +220,6 @@ function Formations() {
             <div className="filter-field">
               <label>Année</label>
               <select value={yearFilter} onChange={(event) => setYearFilter(event.target.value)}>
-                <option value="">Toutes</option>
                 {years.map((year) => (
                   <option key={year} value={year}>
                     {year}
@@ -232,7 +231,6 @@ function Formations() {
             <div className="filter-field">
               <label>Domaine</label>
               <select value={domainFilter} onChange={(event) => setDomainFilter(event.target.value)}>
-                <option value="">Tous les domaines</option>
                 {domaines.map((domaine) => (
                   <option key={domaine.id} value={domaine.id}>
                     {domaine.libelle}

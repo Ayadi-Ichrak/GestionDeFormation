@@ -55,6 +55,8 @@ public class SecurityConfig {
                         // ✅ Auth publique
                         .requestMatchers("/api/auth/**").permitAll()
 
+                        .requestMatchers("/api/profile/**").authenticated()
+
                         // ✅ Gestion users — ADMIN uniquement
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
 

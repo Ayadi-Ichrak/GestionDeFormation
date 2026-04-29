@@ -9,6 +9,7 @@ import Structures from "./pages/Structures";
 import Profils from "./pages/Profils";
 import Utilisateurs from "./pages/Utilisateurs";
 import Statistiques from "./pages/Statistiques";
+import ProfileSettings from "./pages/ProfileSettings";
 import Unauthorized from "./pages/Unauthorized";
 import DashboardLayout from "./layouts/DashboardLayout";
 import RoleProtectedRoute from "./components/RoleProtectedRoute";
@@ -118,6 +119,15 @@ function App() {
               redirectTo="/dashboard"
             >
               <Statistiques />
+            </RoleProtectedLayout>
+          }
+        />
+
+        <Route
+          path="/parametres-profil"
+          element={
+            <RoleProtectedLayout allowedRoles={ALL_ROLES} redirectTo="/login">
+              <ProfileSettings />
             </RoleProtectedLayout>
           }
         />

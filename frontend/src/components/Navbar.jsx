@@ -8,14 +8,26 @@ import {
   Settings,
   UserRound,
 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { getPrimaryRoleLabel, getUserEmail, logout } from "../utils/tokenUtils";
 
 function Navbar({ isSidebarCollapsed, onToggleSidebar }) {
+  const navigate = useNavigate();
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [, setProfileVersion] = useState(0);
   const profileRef = useRef(null);
   const userEmail = getUserEmail();
   const profileDisplayName = userEmail.includes("@") ? userEmail.split("@")[0] : userEmail;
   const roleLabel = getPrimaryRoleLabel();
+
+  const refreshProfile = () => {
+    setProfileVersion((current) => current + 1);
+  };
+
+  const openProfileSettings = () => {
+    setIsProfileOpen(false);
+    navigate("/parametres-profil");
+  };
 
   useEffect(() => {
     const closeProfileMenu = (event) => {
@@ -25,9 +37,11 @@ function Navbar({ isSidebarCollapsed, onToggleSidebar }) {
     };
 
     document.addEventListener("mousedown", closeProfileMenu);
+    window.addEventListener("profile-updated", refreshProfile);
 
     return () => {
       document.removeEventListener("mousedown", closeProfileMenu);
+      window.removeEventListener("profile-updated", refreshProfile);
     };
   }, []);
 
@@ -84,7 +98,7 @@ function Navbar({ isSidebarCollapsed, onToggleSidebar }) {
                 <span>{roleLabel}</span>
               </div>
 
-              <button type="button" role="menuitem">
+              <button type="button" role="menuitem" onClick={openProfileSettings}>
                 <Settings size={18} />
                 <span>Paramètres du profil</span>
               </button>

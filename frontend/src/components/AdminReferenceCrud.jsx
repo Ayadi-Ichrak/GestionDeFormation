@@ -3,6 +3,28 @@ import { Edit3, Plus, Search, Trash2 } from "lucide-react";
 
 const initialForm = { libelle: "" };
 
+function sortById(items) {
+  return [...items].sort((a, b) => Number(a.id || 0) - Number(b.id || 0));
+}
+
+function getRequestError(error, fallbackMessage) {
+  const backendMessage = error.response?.data?.message || error.response?.data;
+
+  if (typeof backendMessage === "string" && backendMessage.trim()) {
+    return backendMessage;
+  }
+
+  if (error.response?.status === 403) {
+    return "Action refusee. Verifiez que vous etes connecte avec un compte administrateur.";
+  }
+
+  if (!error.response) {
+    return "Connexion impossible au backend. Verifiez que Spring Boot est lance.";
+  }
+
+  return fallbackMessage;
+}
+
 function AdminReferenceCrud({
   title,
   description,
@@ -29,9 +51,14 @@ function AdminReferenceCrud({
 
     try {
       const data = await loadItems();
-      setItems(data);
-    } catch {
-      setError(`Impossible de charger les ${entityLabel.toLowerCase()}s depuis le backend.`);
+      setItems(sortById(data || []));
+    } catch (err) {
+      setError(
+        getRequestError(
+          err,
+          `Impossible de charger les ${entityLabel.toLowerCase()}s depuis le backend.`
+        )
+      );
     } finally {
       setLoading(false);
     }
@@ -45,10 +72,12 @@ function AdminReferenceCrud({
     const normalizedSearch = search.trim().toLowerCase();
 
     if (!normalizedSearch) {
-      return items;
+      return sortById(items);
     }
 
-    return items.filter((item) => getLabel(item).toLowerCase().includes(normalizedSearch));
+    return sortById(
+      items.filter((item) => getLabel(item).toLowerCase().includes(normalizedSearch))
+    );
   }, [items, search, getLabel]);
 
   const resetForm = () => {
@@ -69,7 +98,7 @@ function AdminReferenceCrud({
     const value = formData.libelle.trim();
 
     if (!value) {
-      setError(`Veuillez renseigner le libellé du ${entityLabel.toLowerCase()}.`);
+      setError(`Veuillez renseigner le libelle du ${entityLabel.toLowerCase()}.`);
       return;
     }
 
@@ -84,8 +113,13 @@ function AdminReferenceCrud({
 
       resetForm();
       await loadData();
-    } catch {
-      setError("Enregistrement impossible. Vérifiez si ce libellé existe déjà.");
+    } catch (err) {
+      setError(
+        getRequestError(
+          err,
+          "Enregistrement impossible. Verifiez si ce libelle existe deja."
+        )
+      );
     } finally {
       setSaving(false);
     }
@@ -101,8 +135,13 @@ function AdminReferenceCrud({
     try {
       await deleteItem(item.id);
       await loadData();
-    } catch {
-      setError("Suppression impossible. Cet élément est peut-être utilisé ailleurs.");
+    } catch (err) {
+      setError(
+        getRequestError(
+          err,
+          "Suppression impossible. Cet element est peut-etre utilise ailleurs."
+        )
+      );
     }
   };
 
@@ -135,7 +174,7 @@ function AdminReferenceCrud({
                   <thead>
                     <tr>
                       <th>ID</th>
-                      <th>Libellé</th>
+                      <th>Libelle</th>
                       <th>Actions</th>
                     </tr>
                   </thead>
@@ -160,13 +199,13 @@ function AdminReferenceCrud({
                 </table>
 
                 {filteredItems.length === 0 && (
-                  <p className="state-message">Aucun élément trouvé.</p>
+                  <p className="state-message">Aucun element trouve.</p>
                 )}
               </div>
             )}
 
             <div className="table-footer">
-              Affichage de {filteredItems.length} élément(s) sur {items.length}
+              Affichage de {filteredItems.length} element(s) sur {items.length}
             </div>
           </div>
         </div>
@@ -175,7 +214,7 @@ function AdminReferenceCrud({
           <div className="form-title-row">
             <div>
               <h2>{editingId ? `Modifier un ${entityLabel.toLowerCase()}` : `Ajouter un ${entityLabel.toLowerCase()}`}</h2>
-              <p>Cette donnée sera utilisée dans les formulaires du centre.</p>
+              <p>Cette donnee sera utilisee dans les formulaires du centre.</p>
             </div>
             <div className="form-title-icon">
               <Plus size={20} />
@@ -186,7 +225,7 @@ function AdminReferenceCrud({
 
           <form className="crud-form" onSubmit={handleSubmit}>
             <label>
-              Libellé
+              Libelle
               <input
                 value={formData.libelle}
                 onChange={(event) => setFormData({ libelle: event.target.value })}
@@ -201,7 +240,7 @@ function AdminReferenceCrud({
                 </button>
               )}
               <button className="primary-button" type="submit" disabled={saving}>
-                {saving ? "Enregistrement..." : editingId ? "Mettre à jour" : "Ajouter"}
+                {saving ? "Enregistrement..." : editingId ? "Mettre a jour" : "Ajouter"}
               </button>
             </div>
           </form>

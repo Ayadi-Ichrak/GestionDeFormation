@@ -159,3 +159,13 @@ export const deleteUser = async (id) => {
   const response = await api.delete(`/admin/users/${id}`);
   return response.data;
 };
+
+export const getProfile = async () => {
+  const response = await api.get("/profile");
+  return response.data;
+};
+
+export const updateProfile = async (profile) => {
+  const response = await api.put("/profile", profile);
+  return response.data;
+};
