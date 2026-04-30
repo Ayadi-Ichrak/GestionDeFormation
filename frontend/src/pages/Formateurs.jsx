@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { BriefcaseBusiness, Edit3, Plus, Search, Trash2, UserRoundCheck } from "lucide-react";
+import Pagination, { usePagination } from "../components/Pagination";
 import {
   createFormateur,
   deleteFormateur,
@@ -78,6 +79,20 @@ function Formateurs() {
     employeurs: employeurs.length,
   };
 
+  const {
+    page,
+    pageSize,
+    totalPages,
+    paginatedItems: paginatedFormateurs,
+    setPage,
+    setPageSize,
+    resetPage,
+  } = usePagination(filteredFormateurs, 10);
+
+  useEffect(() => {
+    resetPage();
+  }, [search, typeFilter]);
+
   const handleChange = (event) => {
     const { name, value } = event.target;
 
@@ -124,6 +139,11 @@ function Formateurs() {
 
     if (!formData.nom || !formData.prenom || !formData.type) {
       setError("Veuillez renseigner le nom, le prénom et le type du formateur.");
+      return;
+    }
+
+    if (formData.type === "externe" && !formData.employeurId) {
+      setError("Veuillez selectionner un employeur pour le formateur externe.");
       return;
     }
 
@@ -230,7 +250,7 @@ function Formateurs() {
                     </tr>
                   </thead>
                   <tbody>
-                    {filteredFormateurs.map((formateur) => (
+                    {paginatedFormateurs.map((formateur) => (
                       <tr key={formateur.id}>
                         <td>{formateur.nom}</td>
                         <td>{formateur.prenom}</td>
@@ -266,6 +286,14 @@ function Formateurs() {
             <div className="table-footer">
               Affichage de {filteredFormateurs.length} formateur(s) sur {formateurs.length}
             </div>
+            <Pagination
+              page={page}
+              pageSize={pageSize}
+              totalPages={totalPages}
+              totalItems={filteredFormateurs.length}
+              onPageChange={setPage}
+              onPageSizeChange={setPageSize}
+            />
           </div>
         </div>
 
@@ -316,7 +344,7 @@ function Formateurs() {
               <label>
                 Employeur
                 <select name="employeurId" value={formData.employeurId} onChange={handleChange}>
-                  <option value="">Aucun employeur</option>
+                  <option value="">Selectionner un employeur</option>
                   {employeurs.map((employeur) => (
                     <option key={employeur.id} value={employeur.id}>
                       {employeur.nomEmployeur}

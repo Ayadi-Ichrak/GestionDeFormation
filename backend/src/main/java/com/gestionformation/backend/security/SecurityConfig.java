@@ -74,9 +74,9 @@ public class SecurityConfig {
                         .requestMatchers("/api/employeurs/**").hasRole("ADMIN")
 
                         // ✅ Formations, Formateurs, Participants — USER, RESPONSABLE et ADMIN
-                        .requestMatchers("/api/formations/**").hasAnyRole("USER", "RESPONSABLE", "ADMIN")
-                        .requestMatchers("/api/formateurs/**").hasAnyRole("USER", "RESPONSABLE", "ADMIN")
-                        .requestMatchers("/api/participants/**").hasAnyRole("USER", "RESPONSABLE", "ADMIN")
+                        .requestMatchers("/api/formations/**").hasAnyRole("USER", "ADMIN")
+                        .requestMatchers("/api/formateurs/**").hasAnyRole("USER", "ADMIN")
+                        .requestMatchers("/api/participants/**").hasAnyRole("USER", "ADMIN")
 
                         .anyRequest().authenticated()
                 )

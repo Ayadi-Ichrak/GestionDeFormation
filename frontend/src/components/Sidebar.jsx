@@ -1,7 +1,7 @@
 import { NavLink } from "react-router-dom";
 import {
-  BarChart3,
   BookOpen,
+  BriefcaseBusiness,
   Building2,
   CalendarDays,
   ChevronRight,
@@ -20,30 +20,36 @@ const menuItems = [
     label: "Tableau de bord",
     path: "/dashboard",
     icon: Home,
-    roles: ["ROLE_ADMIN", "ROLE_RESPONSABLE", "ROLE_USER"],
+    roles: ["ROLE_ADMIN", "ROLE_RESPONSABLE"],
   },
   {
     label: "Formations",
     path: "/formations",
     icon: CalendarDays,
-    roles: ["ROLE_ADMIN", "ROLE_RESPONSABLE", "ROLE_USER"],
+    roles: ["ROLE_ADMIN", "ROLE_USER"],
   },
   {
     label: "Participants",
     path: "/participants",
     icon: Users,
-    roles: ["ROLE_ADMIN", "ROLE_RESPONSABLE", "ROLE_USER"],
+    roles: ["ROLE_ADMIN", "ROLE_USER"],
   },
   {
     label: "Formateurs",
     path: "/formateurs",
     icon: GraduationCap,
-    roles: ["ROLE_ADMIN", "ROLE_RESPONSABLE", "ROLE_USER"],
+    roles: ["ROLE_ADMIN", "ROLE_USER"],
   },
   {
     label: "Domaines",
     path: "/domaines",
     icon: BookOpen,
+    roles: ["ROLE_ADMIN"],
+  },
+  {
+    label: "Employeurs",
+    path: "/employeurs",
+    icon: BriefcaseBusiness,
     roles: ["ROLE_ADMIN"],
   },
   {
@@ -63,12 +69,6 @@ const menuItems = [
     path: "/utilisateurs",
     icon: UserCog,
     roles: ["ROLE_ADMIN"],
-  },
-  {
-    label: "Statistiques",
-    path: "/statistiques",
-    icon: BarChart3,
-    roles: ["ROLE_ADMIN", "ROLE_RESPONSABLE"],
   },
 ];
 
@@ -110,22 +110,6 @@ function Sidebar({ isCollapsed }) {
           );
         })}
       </nav>
-
-      <div className="sidebar-card">
-        <div className="sidebar-card-icon">
-          <Leaf size={22} />
-        </div>
-        <div>
-          <strong>Excellent Training</strong>
-          <p>Plateforme de gestion des formations by Green Building</p>
-        </div>
-      </div>
-
-      <div className="sidebar-help">
-        <HelpCircle size={22} />
-        <span>Aide & support</span>
-        <ChevronRight size={18} />
-      </div>
     </aside>
   );
 }

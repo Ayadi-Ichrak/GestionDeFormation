@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Edit3, Plus, Search, Trash2 } from "lucide-react";
+import { CalendarDays, Download, Edit3, Euro, Plus, Search, Trash2, Users, X } from "lucide-react";
+import Pagination, { usePagination } from "../components/Pagination";
 import {
   createFormation,
   deleteFormation,
@@ -50,6 +51,7 @@ function Formations() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [selectedFormation, setSelectedFormation] = useState(null);
   const formPanelRef = useRef(null);
 
   const loadData = async () => {
@@ -99,6 +101,39 @@ function Formations() {
       return matchesSearch && matchesDomain && matchesYear;
     });
   }, [formations, search, domainFilter, yearFilter]);
+
+  const summary = useMemo(() => {
+    const participantsLinked = formations.reduce(
+      (total, formation) => total + (formation.participants?.length || 0),
+      0
+    );
+
+    const budget = formations.reduce(
+      (total, formation) => total + Number(formation.budget || 0),
+      0
+    );
+
+    return {
+      total: formations.length,
+      planned: formations.filter((formation) => formation.dateDebut).length,
+      participantsLinked,
+      budget,
+    };
+  }, [formations]);
+
+  const {
+    page,
+    pageSize,
+    totalPages,
+    paginatedItems: paginatedFormations,
+    setPage,
+    setPageSize,
+    resetPage,
+  } = usePagination(filteredFormations, 10);
+
+  useEffect(() => {
+    resetPage();
+  }, [search, domainFilter, yearFilter]);
 
   const handleChange = (event) => {
     const { name, value, selectedOptions } = event.target;
@@ -207,6 +242,39 @@ function Formations() {
     }
   };
 
+  const exportParticipantsToExcel = (formation) => {
+    const rows = formation.participants || [];
+    const htmlRows = rows.map((participant) => `
+      <tr>
+        <td>${participant.nom || ""}</td>
+        <td>${participant.prenom || ""}</td>
+        <td>${participant.email || ""}</td>
+        <td>${participant.tel || ""}</td>
+        <td>${participant.structure?.libelle || ""}</td>
+        <td>${participant.profil?.libelle || ""}</td>
+      </tr>
+    `).join("");
+
+    const html = `
+      <table>
+        <thead>
+          <tr>
+            <th>Nom</th><th>Prenom</th><th>Email</th><th>Telephone</th><th>Structure</th><th>Profil</th>
+          </tr>
+        </thead>
+        <tbody>${htmlRows}</tbody>
+      </table>
+    `;
+
+    const blob = new Blob([html], { type: "application/vnd.ms-excel;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `participants-${formation.titre || "formation"}.xls`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="crud-page">
       <div className="page-heading">
@@ -214,12 +282,36 @@ function Formations() {
         <p>Planifiez, organisez et gérez les sessions de formation depuis la base.</p>
       </div>
 
+      <section className="crud-stats-grid dashboard-summary-grid">
+        <article className="mini-stat-card">
+          <CalendarDays size={28} />
+          <span>Formations</span>
+          <strong>{loading ? "..." : summary.total}</strong>
+        </article>
+        <article className="mini-stat-card">
+          <CalendarDays size={28} />
+          <span>Planifiées</span>
+          <strong>{loading ? "..." : summary.planned}</strong>
+        </article>
+        <article className="mini-stat-card">
+          <Users size={28} />
+          <span>Participants liés</span>
+          <strong>{loading ? "..." : summary.participantsLinked}</strong>
+        </article>
+        <article className="mini-stat-card">
+          <Euro size={28} />
+          <span>Budget total</span>
+          <strong>{loading ? "..." : `${summary.budget.toLocaleString("fr-FR")} €`}</strong>
+        </article>
+      </section>
+
       <section className="crud-layout formations-layout">
         <div className="crud-main">
           <div className="crud-toolbar panel formations-toolbar">
             <div className="filter-field">
               <label>Année</label>
               <select value={yearFilter} onChange={(event) => setYearFilter(event.target.value)}>
+                <option value="">Toutes</option>
                 {years.map((year) => (
                   <option key={year} value={year}>
                     {year}
@@ -231,6 +323,7 @@ function Formations() {
             <div className="filter-field">
               <label>Domaine</label>
               <select value={domainFilter} onChange={(event) => setDomainFilter(event.target.value)}>
+                <option value="">Tous</option>
                 {domaines.map((domaine) => (
                   <option key={domaine.id} value={domaine.id}>
                     {domaine.libelle}
@@ -267,7 +360,7 @@ function Formations() {
                     </tr>
                   </thead>
                   <tbody>
-                    {filteredFormations.map((formation) => (
+                    {paginatedFormations.map((formation) => (
                       <tr key={formation.id}>
                         <td>
                           <strong>{formation.titre}</strong>
@@ -280,7 +373,15 @@ function Formations() {
                             ? `${formation.formateur.prenom || ""} ${formation.formateur.nom || ""}`.trim()
                             : "-"}
                         </td>
-                        <td>{formation.participants?.length || 0}</td>
+                        <td>
+                          <button
+                            type="button"
+                            className="participant-count-button"
+                            onClick={() => setSelectedFormation(formation)}
+                          >
+                            {formation.participants?.length || 0}
+                          </button>
+                        </td>
                         <td>{Number(formation.budget || 0).toLocaleString("fr-FR")} €</td>
                         <td>
                           <div className="table-actions">
@@ -306,6 +407,14 @@ function Formations() {
             <div className="table-footer">
               Affichage de {filteredFormations.length} formation(s) sur {formations.length}
             </div>
+            <Pagination
+              page={page}
+              pageSize={pageSize}
+              totalPages={totalPages}
+              totalItems={filteredFormations.length}
+              onPageChange={setPage}
+              onPageSizeChange={setPageSize}
+            />
           </div>
         </div>
 
@@ -410,6 +519,63 @@ function Formations() {
           </form>
         </aside>
       </section>
+
+      {selectedFormation && (
+        <div className="modal-backdrop" role="dialog" aria-modal="true">
+          <div className="modal-panel">
+            <div className="modal-header">
+              <div>
+                <h2>Participants</h2>
+                <p>{selectedFormation.titre} - {(selectedFormation.participants || []).length} participant(s)</p>
+              </div>
+              <button className="modal-close" type="button" onClick={() => setSelectedFormation(null)}>
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="crud-table-wrap">
+              <table className="crud-table">
+                <thead>
+                  <tr>
+                    <th>Nom</th>
+                    <th>Prenom</th>
+                    <th>Email</th>
+                    <th>Telephone</th>
+                    <th>Structure</th>
+                    <th>Profil</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(selectedFormation.participants || []).map((participant) => (
+                    <tr key={participant.id}>
+                      <td>{participant.nom || "-"}</td>
+                      <td>{participant.prenom || "-"}</td>
+                      <td>{participant.email || "-"}</td>
+                      <td>{participant.tel || "-"}</td>
+                      <td>{participant.structure?.libelle || "-"}</td>
+                      <td>{participant.profil?.libelle || "-"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {(selectedFormation.participants || []).length === 0 && (
+                <p className="state-message">Aucun participant lie a cette formation.</p>
+              )}
+            </div>
+
+            <div className="modal-actions">
+              <button
+                type="button"
+                className="primary-button"
+                onClick={() => exportParticipantsToExcel(selectedFormation)}
+              >
+                <Download size={17} />
+                Exporter Excel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

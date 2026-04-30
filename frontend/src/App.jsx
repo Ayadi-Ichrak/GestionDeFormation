@@ -4,11 +4,11 @@ import Dashboard from "./pages/Dashboard";
 import Participants from "./pages/Participants";
 import Formations from "./pages/Formations";
 import Formateurs from "./pages/Formateurs";
+import Employeurs from "./pages/Employeurs";
 import Domaines from "./pages/Domaines";
 import Structures from "./pages/Structures";
 import Profils from "./pages/Profils";
 import Utilisateurs from "./pages/Utilisateurs";
-import Statistiques from "./pages/Statistiques";
 import ProfileSettings from "./pages/ProfileSettings";
 import Unauthorized from "./pages/Unauthorized";
 import DashboardLayout from "./layouts/DashboardLayout";
@@ -16,9 +16,9 @@ import RoleProtectedRoute from "./components/RoleProtectedRoute";
 import "./index.css";
 
 const ALL_ROLES = ["ROLE_ADMIN", "ROLE_RESPONSABLE", "ROLE_USER"];
+const DASHBOARD_ROLES = ["ROLE_ADMIN", "ROLE_RESPONSABLE"];
 const ADMIN_ONLY = ["ROLE_ADMIN"];
-const TRAINING_MANAGEMENT_ROLES = ["ROLE_ADMIN", "ROLE_RESPONSABLE", "ROLE_USER"];
-const STATS_ROLES = ["ROLE_ADMIN", "ROLE_RESPONSABLE"];
+const TRAINING_MANAGEMENT_ROLES = ["ROLE_ADMIN", "ROLE_USER"];
 
 function RoleProtectedLayout({ allowedRoles, redirectTo = "/unauthorized", children }) {
   return (
@@ -40,8 +40,8 @@ function App() {
           path="/dashboard"
           element={
             <RoleProtectedLayout
-              allowedRoles={ALL_ROLES}
-              redirectTo="/unauthorized"
+              allowedRoles={DASHBOARD_ROLES}
+              redirectTo="/formations"
             >
               <Dashboard />
             </RoleProtectedLayout>
@@ -85,6 +85,15 @@ function App() {
         />
 
         <Route
+          path="/employeurs"
+          element={
+            <RoleProtectedLayout allowedRoles={ADMIN_ONLY} redirectTo="/dashboard">
+              <Employeurs />
+            </RoleProtectedLayout>
+          }
+        />
+
+        <Route
           path="/structures"
           element={
             <RoleProtectedLayout allowedRoles={ADMIN_ONLY} redirectTo="/dashboard">
@@ -107,18 +116,6 @@ function App() {
           element={
             <RoleProtectedLayout allowedRoles={ADMIN_ONLY} redirectTo="/dashboard">
               <Utilisateurs />
-            </RoleProtectedLayout>
-          }
-        />
-
-        <Route
-          path="/statistiques"
-          element={
-            <RoleProtectedLayout
-              allowedRoles={STATS_ROLES}
-              redirectTo="/dashboard"
-            >
-              <Statistiques />
             </RoleProtectedLayout>
           }
         />

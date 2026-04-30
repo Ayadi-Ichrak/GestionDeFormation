@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Edit3, Plus, Search, ShieldCheck, Trash2, UserRoundCog, Users } from "lucide-react";
+import Pagination, { usePagination } from "../components/Pagination";
 import {
   createUser,
   deleteUser,
@@ -39,6 +40,24 @@ function getRoleBadgeClass(roleValue) {
   return "badge success";
 }
 
+function getRequestError(error, fallbackMessage) {
+  const backendMessage = error.response?.data?.message || error.response?.data;
+
+  if (typeof backendMessage === "string" && backendMessage.trim()) {
+    return backendMessage;
+  }
+
+  if (error.response?.status === 403) {
+    return "Action refusee. Verifiez que vous etes connecte avec un compte administrateur.";
+  }
+
+  if (!error.response) {
+    return "Connexion impossible au backend. Verifiez que Spring Boot est lance sur le port 8081.";
+  }
+
+  return `${fallbackMessage} Code erreur : ${error.response.status}.`;
+}
+
 function Utilisateurs() {
   const [users, setUsers] = useState([]);
   const [formData, setFormData] = useState(initialForm);
@@ -48,6 +67,7 @@ function Utilisateurs() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
 
   const loadData = async () => {
     setLoading(true);
@@ -86,6 +106,20 @@ function Utilisateurs() {
     simples: users.filter((user) => getUserRole(user) === "ROLE_USER").length,
   };
 
+  const {
+    page,
+    pageSize,
+    totalPages,
+    paginatedItems: paginatedUsers,
+    setPage,
+    setPageSize,
+    resetPage,
+  } = usePagination(filteredUsers, 10);
+
+  useEffect(() => {
+    resetPage();
+  }, [search, roleFilter]);
+
   const handleChange = (event) => {
     const { name, value } = event.target;
     setFormData((current) => ({ ...current, [name]: value }));
@@ -95,6 +129,7 @@ function Utilisateurs() {
     setFormData(initialForm);
     setEditingId(null);
     setError("");
+    setSuccess("");
   };
 
   const handleEdit = (user) => {
@@ -115,28 +150,41 @@ function Utilisateurs() {
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError("");
+    setSuccess("");
 
     if (!formData.email.trim()) {
       setError("Veuillez renseigner l'email.");
       return;
     }
 
-    if (!editingId && !formData.password.trim()) {
-      setError("Veuillez renseigner un mot de passe pour le nouveau compte.");
-      return;
-    }
-
     setSaving(true);
 
     try {
-      await (editingId
+      const response = await (editingId
         ? updateUser(editingId, buildPayload())
         : createUser(buildPayload()));
 
       resetForm();
       await loadData();
-    } catch {
-      setError("Enregistrement impossible. Vérifiez l'email et le rôle choisi.");
+
+      if (!editingId && response?.mailStatus) {
+        if (response.mailSent) {
+          setSuccess(`Compte cree. ${response.mailStatus}`);
+        } else if (response.generatedPassword) {
+          setSuccess(
+            `Compte cree, mais l'email n'a pas ete envoye. Mot de passe genere : ${response.generatedPassword}. Detail SMTP : ${response.mailStatus}`
+          );
+        } else {
+          setSuccess(`Compte cree. Detail SMTP : ${response.mailStatus}`);
+        }
+      }
+    } catch (err) {
+      setError(
+        getRequestError(
+          err,
+          "Enregistrement impossible. Verifiez l'email et le role choisi."
+        )
+      );
     } finally {
       setSaving(false);
     }
@@ -161,7 +209,7 @@ function Utilisateurs() {
     <div className="crud-page">
       <div className="page-heading">
         <h1>Utilisateurs</h1>
-        <p>Gérez les comptes et les rôles : administrateur, responsable et utilisateur.</p>
+        <p>Gerez les comptes et les roles : administrateur, responsable et utilisateur.</p>
       </div>
 
       <section className="crud-stats-grid">
@@ -191,9 +239,9 @@ function Utilisateurs() {
         <div className="crud-main">
           <div className="crud-toolbar panel">
             <div className="filter-field">
-              <label>Rôle</label>
+              <label>Role</label>
               <select value={roleFilter} onChange={(event) => setRoleFilter(event.target.value)}>
-                <option value="">Tous les rôles</option>
+                <option value="">Tous les roles</option>
                 {roles.map((role) => (
                   <option key={role.value} value={role.value}>
                     {role.label}
@@ -222,12 +270,12 @@ function Utilisateurs() {
                     <tr>
                       <th>ID</th>
                       <th>Email</th>
-                      <th>Rôle</th>
+                      <th>Role</th>
                       <th>Actions</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {filteredUsers.map((user) => {
+                    {paginatedUsers.map((user) => {
                       const role = getUserRole(user);
 
                       return (
@@ -256,7 +304,7 @@ function Utilisateurs() {
                 </table>
 
                 {filteredUsers.length === 0 && (
-                  <p className="state-message">Aucun utilisateur trouvé.</p>
+                  <p className="state-message">Aucun utilisateur trouve.</p>
                 )}
               </div>
             )}
@@ -264,14 +312,22 @@ function Utilisateurs() {
             <div className="table-footer">
               Affichage de {filteredUsers.length} compte(s) sur {users.length}
             </div>
+            <Pagination
+              page={page}
+              pageSize={pageSize}
+              totalPages={totalPages}
+              totalItems={filteredUsers.length}
+              onPageChange={setPage}
+              onPageSizeChange={setPageSize}
+            />
           </div>
         </div>
 
         <aside className="crud-side-panel panel">
           <div className="form-title-row">
             <div>
-              <h2>{editingId ? "Modifier un compte" : "Créer un compte"}</h2>
-              <p>Le rôle choisi contrôle les pages et les API accessibles.</p>
+              <h2>{editingId ? "Modifier un compte" : "Creer un compte"}</h2>
+              <p>Le role choisi controle les pages et les API accessibles.</p>
             </div>
             <div className="form-title-icon">
               <Plus size={20} />
@@ -279,6 +335,7 @@ function Utilisateurs() {
           </div>
 
           {error && <div className="form-error">{error}</div>}
+          {success && <div className="form-success">{success}</div>}
 
           <form className="crud-form" onSubmit={handleSubmit}>
             <label>
@@ -299,12 +356,15 @@ function Utilisateurs() {
                 type="password"
                 value={formData.password}
                 onChange={handleChange}
-                placeholder={editingId ? "Laisser vide pour ne pas changer" : "Mot de passe"}
+                placeholder={editingId ? "Laisser vide pour ne pas changer" : "Laisser vide pour generer automatiquement"}
               />
+              {!editingId && (
+                <small className="field-hint">Si ce champ reste vide, un mot de passe sera genere et envoye par email.</small>
+              )}
             </label>
 
             <label>
-              Rôle
+              Role
               <select name="role" value={formData.role} onChange={handleChange}>
                 {roles.map((role) => (
                   <option key={role.value} value={role.value}>
@@ -315,9 +375,9 @@ function Utilisateurs() {
             </label>
 
             <div className="admin-role-help">
-              <strong>Règles d'accès</strong>
-              <p>Admin : accès total.</p>
-              <p>Responsable : formations, formateurs, participants et statistiques.</p>
+              <strong>Regles d'acces</strong>
+              <p>Admin : acces total.</p>
+              <p>Responsable : tableau de bord uniquement.</p>
               <p>Utilisateur : formations, formateurs et participants.</p>
             </div>
 
@@ -328,7 +388,7 @@ function Utilisateurs() {
                 </button>
               )}
               <button className="primary-button" type="submit" disabled={saving}>
-                {saving ? "Enregistrement..." : editingId ? "Mettre à jour" : "Créer"}
+                {saving ? "Enregistrement..." : editingId ? "Mettre a jour" : "Creer"}
               </button>
             </div>
           </form>

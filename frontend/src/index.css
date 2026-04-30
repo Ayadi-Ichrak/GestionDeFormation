@@ -1366,7 +1366,30 @@ a {
 
 .calendar-day:nth-child(n + 8):nth-child(-n + 12),
 .calendar-day:nth-last-child(-n + 5) {
+  color: inherit;
+}
+
+.calendar-day.muted {
   color: #9aa7b4;
+}
+
+.calendar-day.has-event {
+  position: relative;
+  font-weight: 800;
+}
+
+.calendar-day.has-event::after {
+  content: "";
+  position: absolute;
+  bottom: 1px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #07823f;
+}
+
+.calendar-day.active.has-event::after {
+  background: #ffffff;
 }
 
 .calendar-day.active {
@@ -1438,6 +1461,24 @@ a {
   margin-top: 4px;
   color: #64748b;
   font-size: 12px;
+}
+
+.planning-month-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #172033;
+  font-size: 13px;
+  font-weight: 800;
+  text-transform: capitalize;
+}
+
+.planning-month-controls button {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  padding: 0;
 }
 
 .page-placeholder,
@@ -1727,6 +1768,182 @@ a {
   color: #64748b;
   border-top: 1px solid #e5ebf1;
   font-size: 13px;
+}
+
+.pagination-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 14px;
+  padding: 13px 18px;
+  color: #64748b;
+  border-top: 1px solid #e5ebf1;
+  font-size: 13px;
+}
+
+.pagination-bar label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #172033;
+  font-weight: 700;
+}
+
+.pagination-bar select {
+  height: 34px;
+  padding: 0 9px;
+  color: #132235;
+  background: #ffffff;
+  border: 1px solid #dce5ed;
+  border-radius: 8px;
+  outline: 0;
+}
+
+.pagination-actions {
+  display: inline-flex;
+  gap: 7px;
+}
+
+.pagination-actions button {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  color: #172033;
+  background: #ffffff;
+  border: 1px solid #dce5ed;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.pagination-actions button:disabled {
+  color: #94a3b8;
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.participant-count-button {
+  min-height: 32px;
+  padding: 0 10px;
+  color: #087c45;
+  background: #ecfdf3;
+  border: 1px solid #c5e9d0;
+  border-radius: 8px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(15, 23, 42, 0.42);
+}
+
+.modal-panel {
+  width: min(860px, 100%);
+  max-height: 86vh;
+  overflow: auto;
+  background: #ffffff;
+  border: 1px solid #e5ebf1;
+  border-radius: 14px;
+  box-shadow: 0 28px 70px rgba(15, 23, 42, 0.24);
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 20px 22px;
+  border-bottom: 1px solid #e5ebf1;
+}
+
+.modal-header h2 {
+  margin: 0 0 5px;
+  color: #132235;
+  font-size: 22px;
+}
+
+.modal-header p {
+  margin: 0;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.modal-close {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  background: #f8fafc;
+  border: 1px solid #dce5ed;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 22px 18px;
+}
+
+.navbar-search-wrapper {
+  position: relative;
+}
+
+.navbar-search-results {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 0;
+  z-index: 85;
+  width: min(620px, 70vw);
+  overflow: hidden;
+  background: #ffffff;
+  border: 1px solid #e1e8ef;
+  border-radius: 12px;
+  box-shadow: 0 18px 44px rgba(15, 23, 42, 0.14);
+}
+
+.navbar-search-result {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 14px;
+  padding: 13px 15px;
+  text-align: left;
+  background: #ffffff;
+  border-bottom: 1px solid #edf2f7;
+  cursor: pointer;
+}
+
+.navbar-search-result:last-child {
+  border-bottom: 0;
+}
+
+.navbar-search-result:hover {
+  background: #f8fffb;
+}
+
+.navbar-search-result span {
+  color: #087c45;
+  font-size: 12px;
+  font-weight: 850;
+}
+
+.navbar-search-result strong {
+  display: block;
+  color: #132235;
+  font-size: 13.5px;
+}
+
+.navbar-search-result small {
+  display: block;
+  margin-top: 4px;
+  color: #64748b;
+  font-size: 12px;
 }
 
 .crud-side-panel {
@@ -2081,6 +2298,12 @@ a {
   color: #64748b;
   font-size: 12.5px;
   font-weight: 800;
+}
+
+.stats-year-range {
+  display: flex;
+  align-items: end;
+  gap: 12px;
 }
 
 .stats-year-filter select {

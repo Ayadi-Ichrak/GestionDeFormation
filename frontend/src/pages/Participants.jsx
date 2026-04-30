@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Edit3, Filter, Plus, Search, Trash2, Users } from "lucide-react";
+import Pagination, { usePagination } from "../components/Pagination";
 import {
   createParticipant,
   deleteParticipant,
@@ -84,6 +85,20 @@ function Participants() {
     structures: new Set(participants.map((participant) => participant.structure?.id).filter(Boolean)).size,
     emails: participants.filter((participant) => participant.email).length,
   };
+
+  const {
+    page,
+    pageSize,
+    totalPages,
+    paginatedItems: paginatedParticipants,
+    setPage,
+    setPageSize,
+    resetPage,
+  } = usePagination(filteredParticipants, 10);
+
+  useEffect(() => {
+    resetPage();
+  }, [search, structureFilter, profilFilter]);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -197,6 +212,7 @@ function Participants() {
             <div className="filter-field">
               <label>Structure</label>
               <select value={structureFilter} onChange={(event) => setStructureFilter(event.target.value)}>
+                <option value="">Toutes les structures</option>
                 {structures.map((structure) => (
                   <option key={structure.id} value={structure.id}>
                     {structure.libelle}
@@ -208,6 +224,7 @@ function Participants() {
             <div className="filter-field">
               <label>Profil</label>
               <select value={profilFilter} onChange={(event) => setProfilFilter(event.target.value)}>
+                <option value="">Tous les profils</option>
                 {profils.map((profil) => (
                   <option key={profil.id} value={profil.id}>
                     {profil.libelle}
@@ -244,7 +261,7 @@ function Participants() {
                     </tr>
                   </thead>
                   <tbody>
-                    {filteredParticipants.map((participant) => (
+                    {paginatedParticipants.map((participant) => (
                       <tr key={participant.id}>
                         <td>{participant.nom}</td>
                         <td>{participant.prenom}</td>
@@ -276,6 +293,14 @@ function Participants() {
             <div className="table-footer">
               Affichage de {filteredParticipants.length} participant(s) sur {participants.length}
             </div>
+            <Pagination
+              page={page}
+              pageSize={pageSize}
+              totalPages={totalPages}
+              totalItems={filteredParticipants.length}
+              onPageChange={setPage}
+              onPageSizeChange={setPageSize}
+            />
           </div>
         </div>
 

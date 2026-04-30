@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Edit3, Plus, Search, Trash2 } from "lucide-react";
+import Pagination, { usePagination } from "./Pagination";
 
 const initialForm = { libelle: "" };
 
@@ -79,6 +80,20 @@ function AdminReferenceCrud({
       items.filter((item) => getLabel(item).toLowerCase().includes(normalizedSearch))
     );
   }, [items, search, getLabel]);
+
+  const {
+    page,
+    pageSize,
+    totalPages,
+    paginatedItems,
+    setPage,
+    setPageSize,
+    resetPage,
+  } = usePagination(filteredItems, 10);
+
+  useEffect(() => {
+    resetPage();
+  }, [search]);
 
   const resetForm = () => {
     setFormData(initialForm);
@@ -179,7 +194,7 @@ function AdminReferenceCrud({
                     </tr>
                   </thead>
                   <tbody>
-                    {filteredItems.map((item) => (
+                    {paginatedItems.map((item) => (
                       <tr key={item.id}>
                         <td>{item.id}</td>
                         <td>{getLabel(item)}</td>
@@ -207,6 +222,14 @@ function AdminReferenceCrud({
             <div className="table-footer">
               Affichage de {filteredItems.length} element(s) sur {items.length}
             </div>
+            <Pagination
+              page={page}
+              pageSize={pageSize}
+              totalPages={totalPages}
+              totalItems={filteredItems.length}
+              onPageChange={setPage}
+              onPageSizeChange={setPageSize}
+            />
           </div>
         </div>
 

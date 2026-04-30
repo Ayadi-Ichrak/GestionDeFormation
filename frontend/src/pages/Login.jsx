@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { login } from "../services/authService";
-import { saveToken } from "../utils/tokenUtils";
+import { getPrimaryRole, saveToken } from "../utils/tokenUtils";
 
 function UserIcon() {
   return (
@@ -68,6 +68,11 @@ function Login() {
   };
 
   const redirectByRole = () => {
+    if (getPrimaryRole() === "ROLE_USER") {
+      navigate("/formations");
+      return;
+    }
+
     navigate("/dashboard");
   };
 
@@ -187,10 +192,6 @@ function Login() {
                 />
                 <span>Se souvenir de moi</span>
               </label>
-
-              <button type="button" className="forgot-link">
-                Mot de passe oublié ?
-              </button>
             </div>
 
             <button type="submit" className="login-main-button" disabled={loading}>

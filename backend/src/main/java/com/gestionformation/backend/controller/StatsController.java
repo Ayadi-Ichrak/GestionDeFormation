@@ -1,7 +1,9 @@
 package com.gestionformation.backend.controller;
 
 import com.gestionformation.backend.model.Formation;
+import com.gestionformation.backend.model.Formateur;
 import com.gestionformation.backend.model.Participant;
+import com.gestionformation.backend.repository.FormateurRepository;
 import com.gestionformation.backend.repository.FormationRepository;
 import com.gestionformation.backend.repository.ParticipantRepository;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,11 +18,14 @@ public class StatsController {
 
     private final FormationRepository formationRepository;
     private final ParticipantRepository participantRepository;
+    private final FormateurRepository formateurRepository;
 
     public StatsController(FormationRepository formationRepository,
-                           ParticipantRepository participantRepository) {
+                           ParticipantRepository participantRepository,
+                           FormateurRepository formateurRepository) {
         this.formationRepository = formationRepository;
         this.participantRepository = participantRepository;
+        this.formateurRepository = formateurRepository;
     }
 
     // ─── 1. Participants par année ─────────────────────────────────────────
@@ -159,5 +164,79 @@ public class StatsController {
         result.put("totalParticipants", totalParticipants);
         result.put("budgetTotal", budgetTotal);
         return result;
+    }
+
+    @Transactional(readOnly = true)
+    @GetMapping("/dashboard-data")
+    public Map<String, Object> dashboardData() {
+        Map<String, Object> result = new LinkedHashMap<>();
+
+        result.put("formations", formationRepository.findAllWithFormateurAndDomaine().stream()
+                .map(this::toDashboardFormation)
+                .collect(Collectors.toList()));
+
+        result.put("participants", participantRepository.findAll().stream()
+                .map(this::toDashboardParticipant)
+                .collect(Collectors.toList()));
+
+        result.put("formateurs", formateurRepository.findAll().stream()
+                .map(this::toDashboardFormateur)
+                .collect(Collectors.toList()));
+
+        return result;
+    }
+
+    private Map<String, Object> toDashboardFormation(Formation formation) {
+        Map<String, Object> item = new LinkedHashMap<>();
+        item.put("id", formation.getId());
+        item.put("titre", formation.getTitre());
+        item.put("annee", formation.getAnnee());
+        item.put("duree", formation.getDuree());
+        item.put("budget", formation.getBudget());
+        item.put("dateDebut", formation.getDateDebut());
+        item.put("dateFin", formation.getDateFin());
+
+        if (formation.getDomaine() != null) {
+            Map<String, Object> domaine = new LinkedHashMap<>();
+            domaine.put("id", formation.getDomaine().getId());
+            domaine.put("libelle", formation.getDomaine().getLibelle());
+            item.put("domaine", domaine);
+        }
+
+        if (formation.getFormateur() != null) {
+            item.put("formateur", toDashboardFormateur(formation.getFormateur()));
+        }
+
+        List<Map<String, Object>> participants = formation.getParticipants() == null
+                ? List.of()
+                : formation.getParticipants().stream()
+                        .map(this::toDashboardParticipant)
+                        .collect(Collectors.toList());
+        item.put("participants", participants);
+
+        return item;
+    }
+
+    private Map<String, Object> toDashboardParticipant(Participant participant) {
+        Map<String, Object> item = new LinkedHashMap<>();
+        item.put("id", participant.getId());
+
+        if (participant.getStructure() != null) {
+            Map<String, Object> structure = new LinkedHashMap<>();
+            structure.put("id", participant.getStructure().getId());
+            structure.put("libelle", participant.getStructure().getLibelle());
+            item.put("structure", structure);
+        }
+
+        return item;
+    }
+
+    private Map<String, Object> toDashboardFormateur(Formateur formateur) {
+        Map<String, Object> item = new LinkedHashMap<>();
+        item.put("id", formateur.getId());
+        item.put("nom", formateur.getNom());
+        item.put("prenom", formateur.getPrenom());
+        item.put("type", formateur.getType());
+        return item;
     }
 }

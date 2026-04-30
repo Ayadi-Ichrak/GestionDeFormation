@@ -51,12 +51,32 @@ export const deleteFormateur = async (id) => {
 };
 
 export const getEmployeurs = async () => {
-  const response = await api.get("/formateurs/employeurs");
+  const response = await api.get("/employeurs");
+  return response.data;
+};
+
+export const createEmployeur = async (employeur) => {
+  const response = await api.post("/employeurs", employeur);
+  return response.data;
+};
+
+export const updateEmployeur = async (id, employeur) => {
+  const response = await api.put(`/employeurs/${id}`, employeur);
+  return response.data;
+};
+
+export const deleteEmployeur = async (id) => {
+  const response = await api.delete(`/employeurs/${id}`);
   return response.data;
 };
 
 export const getFormations = async () => {
   const response = await api.get("/formations");
+  return response.data;
+};
+
+export const getDashboardData = async () => {
+  const response = await api.get("/stats/dashboard-data");
   return response.data;
 };
 

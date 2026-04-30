@@ -1,6 +1,7 @@
 package com.gestionformation.backend.controller;
 
 import com.gestionformation.backend.dto.CreateUserRequest;
+import com.gestionformation.backend.dto.UserCreationResponse;
 import com.gestionformation.backend.model.User;
 import com.gestionformation.backend.service.UserService;
 import org.springframework.http.ResponseEntity;
@@ -32,7 +33,7 @@ public class UserController {
 
     // POST /api/admin/users — créer un user avec un rôle
     @PostMapping
-    public ResponseEntity<User> create(@RequestBody CreateUserRequest request) {
+    public ResponseEntity<UserCreationResponse> create(@RequestBody CreateUserRequest request) {
         return ResponseEntity.ok(userService.create(request));
     }
 

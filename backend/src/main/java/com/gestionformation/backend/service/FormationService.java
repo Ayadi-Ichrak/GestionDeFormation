@@ -17,39 +17,45 @@ public class FormationService {
     private final FormateurRepository formateurRepository;
     private final DomaineRepository domaineRepository;
     private final ParticipantRepository participantRepository;
+    private final EmailNotificationService emailNotificationService;
 
     public FormationService(FormationRepository formationRepository,
                             FormateurRepository formateurRepository,
                             DomaineRepository domaineRepository,
-                            ParticipantRepository participantRepository) {
+                            ParticipantRepository participantRepository,
+                            EmailNotificationService emailNotificationService) {
         this.formationRepository = formationRepository;
         this.formateurRepository = formateurRepository;
         this.domaineRepository = domaineRepository;
         this.participantRepository = participantRepository;
+        this.emailNotificationService = emailNotificationService;
     }
 
-    // ✅ @Transactional pour garder la session ouverte pendant la sérialisation JSON
     @Transactional(readOnly = true)
     public List<Formation> findAll() {
         return formationRepository.findAll();
     }
 
-    // ✅ @Transactional pour garder la session ouverte
     @Transactional(readOnly = true)
     public Formation findById(Long id) {
         return formationRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Formation non trouvée avec l'id : " + id));
+                .orElseThrow(() -> new RuntimeException("Formation non trouvee avec l'id : " + id));
     }
 
     @Transactional
     public Formation save(Formation formation) {
         resolveRelations(formation);
-        return formationRepository.save(formation);
+        Formation saved = formationRepository.save(formation);
+        emailNotificationService.notifyTrainerAssigned(saved);
+        emailNotificationService.notifyParticipantsAssigned(saved, saved.getParticipants());
+        return saved;
     }
 
     @Transactional
     public Formation update(Long id, Formation updated) {
         Formation existing = findById(id);
+        Long previousFormateurId = existing.getFormateur() != null ? existing.getFormateur().getId() : null;
+
         existing.setTitre(updated.getTitre());
         existing.setAnnee(updated.getAnnee());
         existing.setDuree(updated.getDuree());
@@ -59,7 +65,7 @@ public class FormationService {
 
         if (updated.getFormateur() != null && updated.getFormateur().getId() != null) {
             Formateur formateur = formateurRepository.findById(updated.getFormateur().getId())
-                    .orElseThrow(() -> new RuntimeException("Formateur non trouvé"));
+                    .orElseThrow(() -> new RuntimeException("Formateur non trouve"));
             existing.setFormateur(formateur);
         } else {
             existing.setFormateur(null);
@@ -67,13 +73,18 @@ public class FormationService {
 
         if (updated.getDomaine() != null && updated.getDomaine().getId() != null) {
             Domaine domaine = domaineRepository.findById(updated.getDomaine().getId())
-                    .orElseThrow(() -> new RuntimeException("Domaine non trouvé"));
+                    .orElseThrow(() -> new RuntimeException("Domaine non trouve"));
             existing.setDomaine(domaine);
         } else {
             existing.setDomaine(null);
         }
 
-        return formationRepository.save(existing);
+        Formation saved = formationRepository.save(existing);
+        Long newFormateurId = saved.getFormateur() != null ? saved.getFormateur().getId() : null;
+        if (newFormateurId != null && !newFormateurId.equals(previousFormateurId)) {
+            emailNotificationService.notifyTrainerAssigned(saved);
+        }
+        return saved;
     }
 
     @Transactional
@@ -82,21 +93,38 @@ public class FormationService {
         formationRepository.deleteById(id);
     }
 
-    // ─── Participants ──────────────────────────────────────────────────────────
-
     @Transactional
     public Formation addParticipants(Long formationId, List<Long> participantIds) {
         Formation formation = findById(formationId);
         Set<Participant> toAdd = resolveParticipants(participantIds);
+        Set<Long> existingIds = formation.getParticipants().stream()
+                .map(Participant::getId)
+                .collect(Collectors.toSet());
+        Set<Participant> newlyAdded = toAdd.stream()
+                .filter(participant -> !existingIds.contains(participant.getId()))
+                .collect(Collectors.toSet());
+
         formation.getParticipants().addAll(toAdd);
-        return formationRepository.save(formation);
+        Formation saved = formationRepository.save(formation);
+        emailNotificationService.notifyParticipantsAssigned(saved, newlyAdded);
+        return saved;
     }
 
     @Transactional
     public Formation setParticipants(Long formationId, List<Long> participantIds) {
         Formation formation = findById(formationId);
-        formation.setParticipants(resolveParticipants(participantIds));
-        return formationRepository.save(formation);
+        Set<Long> previousIds = formation.getParticipants().stream()
+                .map(Participant::getId)
+                .collect(Collectors.toSet());
+        Set<Participant> resolvedParticipants = resolveParticipants(participantIds);
+        Set<Participant> newlyAdded = resolvedParticipants.stream()
+                .filter(participant -> !previousIds.contains(participant.getId()))
+                .collect(Collectors.toSet());
+
+        formation.setParticipants(resolvedParticipants);
+        Formation saved = formationRepository.save(formation);
+        emailNotificationService.notifyParticipantsAssigned(saved, newlyAdded);
+        return saved;
     }
 
     @Transactional
@@ -106,62 +134,77 @@ public class FormationService {
         return formationRepository.save(formation);
     }
 
-    // ─── Formateur ─────────────────────────────────────────────────────────────
-
     @Transactional
     public Formation assignFormateur(Long formationId, Long formateurId) {
         Formation formation = findById(formationId);
+        Long previousFormateurId = formation.getFormateur() != null ? formation.getFormateur().getId() : null;
         Formateur formateur = formateurRepository.findById(formateurId)
-                .orElseThrow(() -> new RuntimeException("Formateur non trouvé : " + formateurId));
-        formation.setFormateur(formateur);
-        return formationRepository.save(formation);
-    }
+                .orElseThrow(() -> new RuntimeException("Formateur non trouve : " + formateurId));
 
-    // ─── Planification tout-en-un ──────────────────────────────────────────────
+        formation.setFormateur(formateur);
+        Formation saved = formationRepository.save(formation);
+        if (!formateurId.equals(previousFormateurId)) {
+            emailNotificationService.notifyTrainerAssigned(saved);
+        }
+        return saved;
+    }
 
     @Transactional
     public Formation planifier(Long formationId, PlanificationRequest req) {
         Formation formation = findById(formationId);
+        Long previousFormateurId = formation.getFormateur() != null ? formation.getFormateur().getId() : null;
+        Set<Long> previousParticipantIds = formation.getParticipants().stream()
+                .map(Participant::getId)
+                .collect(Collectors.toSet());
 
         if (req.getFormateurId() != null) {
             Formateur formateur = formateurRepository.findById(req.getFormateurId())
-                    .orElseThrow(() -> new RuntimeException("Formateur non trouvé : " + req.getFormateurId()));
+                    .orElseThrow(() -> new RuntimeException("Formateur non trouve : " + req.getFormateurId()));
             formation.setFormateur(formateur);
         }
 
         if (req.getDateDebut() != null) formation.setDateDebut(req.getDateDebut());
-        if (req.getDateFin() != null)   formation.setDateFin(req.getDateFin());
+        if (req.getDateFin() != null) formation.setDateFin(req.getDateFin());
 
         if (formation.getDateDebut() != null && formation.getDateFin() != null
                 && formation.getDateFin().isBefore(formation.getDateDebut())) {
-            throw new RuntimeException("La date de fin doit être postérieure à la date de début");
+            throw new RuntimeException("La date de fin doit etre posterieure a la date de debut");
         }
 
+        Set<Participant> newlyAdded = Set.of();
         if (req.getParticipantIds() != null) {
-            formation.setParticipants(resolveParticipants(req.getParticipantIds()));
+            Set<Participant> resolvedParticipants = resolveParticipants(req.getParticipantIds());
+            newlyAdded = resolvedParticipants.stream()
+                    .filter(participant -> !previousParticipantIds.contains(participant.getId()))
+                    .collect(Collectors.toSet());
+            formation.setParticipants(resolvedParticipants);
         }
 
-        return formationRepository.save(formation);
+        Formation saved = formationRepository.save(formation);
+        Long newFormateurId = saved.getFormateur() != null ? saved.getFormateur().getId() : null;
+        if (newFormateurId != null && !newFormateurId.equals(previousFormateurId)) {
+            emailNotificationService.notifyTrainerAssigned(saved);
+        }
+        emailNotificationService.notifyParticipantsAssigned(saved, newlyAdded);
+        return saved;
     }
-
-    // ─── Helpers ───────────────────────────────────────────────────────────────
 
     private Set<Participant> resolveParticipants(List<Long> ids) {
         return ids.stream()
                 .map(pid -> participantRepository.findById(pid)
-                        .orElseThrow(() -> new RuntimeException("Participant non trouvé : " + pid)))
+                        .orElseThrow(() -> new RuntimeException("Participant non trouve : " + pid)))
                 .collect(Collectors.toSet());
     }
 
     private void resolveRelations(Formation formation) {
         if (formation.getFormateur() != null && formation.getFormateur().getId() != null) {
             Formateur formateur = formateurRepository.findById(formation.getFormateur().getId())
-                    .orElseThrow(() -> new RuntimeException("Formateur non trouvé"));
+                    .orElseThrow(() -> new RuntimeException("Formateur non trouve"));
             formation.setFormateur(formateur);
         }
         if (formation.getDomaine() != null && formation.getDomaine().getId() != null) {
             Domaine domaine = domaineRepository.findById(formation.getDomaine().getId())
-                    .orElseThrow(() -> new RuntimeException("Domaine non trouvé"));
+                    .orElseThrow(() -> new RuntimeException("Domaine non trouve"));
             formation.setDomaine(domaine);
         }
     }
