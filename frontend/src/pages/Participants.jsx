@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Edit3, Filter, Plus, Search, Trash2, Users } from "lucide-react";
+import { Edit3, Filter, Plus, Search, Trash2, Users, X } from "lucide-react";
 import Pagination, { usePagination } from "../components/Pagination";
 import {
   createParticipant,
@@ -31,6 +31,7 @@ function Participants() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [isFormOpen, setIsFormOpen] = useState(false);
 
   const loadData = async () => {
     setError("");
@@ -109,6 +110,7 @@ function Participants() {
     setFormData(initialForm);
     setEditingId(null);
     setError("");
+    setIsFormOpen(false);
   };
 
   const handleEdit = (participant) => {
@@ -121,6 +123,7 @@ function Participants() {
       structureId: participant.structure?.id?.toString() || "",
       profilId: participant.profil?.id?.toString() || "",
     });
+    setIsFormOpen(true);
   };
 
   const buildPayload = () => ({
@@ -206,7 +209,7 @@ function Participants() {
         </article>
       </section>
 
-      <section className="crud-layout">
+      <section className="crud-layout crud-full-layout">
         <div className="crud-main">
           <div className="crud-toolbar panel">
             <div className="filter-field">
@@ -241,6 +244,20 @@ function Participants() {
                 placeholder="Rechercher un participant..."
               />
             </div>
+
+            <button
+              className="primary-button toolbar-primary-button"
+              type="button"
+              onClick={() => {
+                setFormData(initialForm);
+                setEditingId(null);
+                setError("");
+                setIsFormOpen(true);
+              }}
+            >
+              <Plus size={17} />
+              Ajouter
+            </button>
           </div>
 
           <div className="crud-table-card panel">
@@ -304,6 +321,17 @@ function Participants() {
           </div>
         </div>
 
+        {isFormOpen && (
+          <div className="modal-backdrop" role="dialog" aria-modal="true">
+            <div className="modal-panel form-modal">
+              <div className="modal-header">
+                <div>
+                  <h2>{editingId ? "Modifier un participant" : "Ajouter un participant"}</h2>
+                </div>
+                <button className="modal-close" type="button" onClick={resetForm}>
+                  <X size={18} />
+                </button>
+              </div>
         <aside className="crud-side-panel panel">
           <div className="form-title-row">
             <div>
@@ -375,6 +403,9 @@ function Participants() {
             </div>
           </form>
         </aside>
+            </div>
+          </div>
+        )}
       </section>
     </div>
   );

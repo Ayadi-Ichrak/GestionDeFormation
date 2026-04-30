@@ -493,19 +493,19 @@ function Dashboard() {
       <section className="stats-comparison-grid">
         <ComparisonCard
           icon={BarChart3}
-          label={`${intervalLabel} vs ${previousIntervalLabel} - formations`}
+          label="Formations"
           current={selectedStats.formations}
           previous={previousStats.formations}
         />
         <ComparisonCard
           icon={UserRoundCheck}
-          label={`${intervalLabel} vs ${previousIntervalLabel} - participants`}
+          label="Participants"
           current={selectedStats.participants}
           previous={previousStats.participants}
         />
         <ComparisonCard
           icon={Euro}
-          label={`${intervalLabel} vs ${previousIntervalLabel} - budget`}
+          label="Budget total"
           current={selectedStats.budget}
           previous={previousStats.budget}
           formatter={formatMoney}
@@ -607,106 +607,6 @@ function Dashboard() {
                 <strong>{trainerSplit.externes}</strong>
               </p>
             </div>
-          </div>
-        </article>
-      </section>
-
-      <section className="dashboard-bottom-grid">
-        <article className="panel recent-panel">
-          <h2>Formations de cette semaine</h2>
-
-          <div className="recent-table">
-            <table>
-              <thead>
-                <tr>
-                  <th>Titre de la formation</th>
-                  <th>Domaine</th>
-                  <th>Date</th>
-                  <th>Formateur</th>
-                  <th>Participants</th>
-                  <th>Statut</th>
-                </tr>
-              </thead>
-              <tbody>
-                {weeklyFormations.map((formation) => {
-                  const status = getFormationStatus(formation);
-
-                  return (
-                    <tr key={formation.id}>
-                      <td>{formation.titre}</td>
-                      <td>{getDomaineLabel(formation)}</td>
-                      <td>{formatFormationDate(formation)}</td>
-                      <td>{getFormateurLabel(formation.formateur)}</td>
-                      <td>
-                        <Users size={15} />
-                        {getParticipantCount(formation)}
-                      </td>
-                      <td>
-                        <span className={status === "Confirmée" ? "badge success" : "badge info"}>
-                          {status}
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-
-          {weeklyFormations.length === 0 && (
-            <p className="state-message">Aucune formation planifiée cette semaine.</p>
-          )}
-        </article>
-
-        <article className="panel planning-panel">
-          <div className="panel-header">
-            <h2>Planning à venir</h2>
-            <div className="planning-month-controls">
-              <button type="button" onClick={() => changeMonth(-1)} aria-label="Mois précédent">
-                <ChevronLeft size={17} />
-              </button>
-              <span>{visibleMonthLabel}</span>
-              <button type="button" onClick={() => changeMonth(1)} aria-label="Mois suivant">
-                <ChevronRight size={17} />
-              </button>
-            </div>
-          </div>
-
-          <div className="mini-calendar">
-            {dayNames.map((day) => (
-              <span className="calendar-label" key={day}>{day}</span>
-            ))}
-
-            {calendarDates.map((day) => (
-              <span
-                className={[
-                  "calendar-day",
-                  day.isCurrentMonth ? "" : "muted",
-                  day.hasEvent ? "has-event" : "",
-                  day.isToday ? "active" : "",
-                ].filter(Boolean).join(" ")}
-                key={day.key}
-              >
-                {day.label}
-              </span>
-            ))}
-          </div>
-
-          <div className="event-list">
-            {monthFormations.map((formation, index) => (
-              <div className="event-item" key={`${formation.dateDebut}-${formation.id}`}>
-                <span className={`event-dot ${eventColors[index % eventColors.length]}`}></span>
-                <strong>{formation.dateDebut}</strong>
-                <p>
-                  {formation.titre}
-                  <small>{formation.dateFin ? `jusqu'au ${formation.dateFin}` : "date de fin non définie"}</small>
-                </p>
-              </div>
-            ))}
-
-            {monthFormations.length === 0 && (
-              <p className="state-message">Aucune formation pour ce mois.</p>
-            )}
           </div>
         </article>
       </section>

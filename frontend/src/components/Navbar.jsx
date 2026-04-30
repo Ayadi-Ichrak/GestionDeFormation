@@ -29,6 +29,7 @@ function Navbar({ isSidebarCollapsed, onToggleSidebar }) {
   const userEmail = getUserEmail();
   const profileDisplayName = userEmail.includes("@") ? userEmail.split("@")[0] : userEmail;
   const roleLabel = getPrimaryRoleLabel();
+  const primaryRole = getPrimaryRole();
 
   const refreshProfile = () => {
     setProfileVersion((current) => current + 1);
@@ -154,47 +155,49 @@ function Navbar({ isSidebarCollapsed, onToggleSidebar }) {
         <Menu size={24} />
       </button>
 
-      <div className="navbar-search-wrapper" ref={searchRef}>
-        <div className="navbar-search">
-          <Search size={20} />
-          <input
-            type="text"
-            value={searchValue}
-            onChange={(event) => setSearchValue(event.target.value)}
-            onFocus={() => setIsSearchOpen(searchResults.length > 0)}
-            placeholder="Rechercher (formations, participants, formateurs...)"
-          />
-        </div>
-
-        {isSearchOpen && searchValue.trim().length >= 2 && (
-          <div className="navbar-search-results">
-            {searchResults.length === 0 ? (
-              <div className="navbar-search-result">
-                <span>Resultat</span>
-                <div>
-                  <strong>Aucun resultat</strong>
-                  <small>Essayez un autre mot cle.</small>
-                </div>
-              </div>
-            ) : (
-              searchResults.map((result, index) => (
-                <button
-                  type="button"
-                  className="navbar-search-result"
-                  key={`${result.type}-${result.title}-${index}`}
-                  onClick={() => openSearchResult(result)}
-                >
-                  <span>{result.type}</span>
-                  <div>
-                    <strong>{result.title}</strong>
-                    <small>{result.subtitle}</small>
-                  </div>
-                </button>
-              ))
-            )}
+      {primaryRole !== "ROLE_RESPONSABLE" && (
+        <div className="navbar-search-wrapper" ref={searchRef}>
+          <div className="navbar-search">
+            <Search size={20} />
+            <input
+              type="text"
+              value={searchValue}
+              onChange={(event) => setSearchValue(event.target.value)}
+              onFocus={() => setIsSearchOpen(searchResults.length > 0)}
+              placeholder="Rechercher (formations, participants, formateurs...)"
+            />
           </div>
-        )}
-      </div>
+
+          {isSearchOpen && searchValue.trim().length >= 2 && (
+            <div className="navbar-search-results">
+              {searchResults.length === 0 ? (
+                <div className="navbar-search-result">
+                  <span>Resultat</span>
+                  <div>
+                    <strong>Aucun resultat</strong>
+                    <small>Essayez un autre mot cle.</small>
+                  </div>
+                </div>
+              ) : (
+                searchResults.map((result, index) => (
+                  <button
+                    type="button"
+                    className="navbar-search-result"
+                    key={`${result.type}-${result.title}-${index}`}
+                    onClick={() => openSearchResult(result)}
+                  >
+                    <span>{result.type}</span>
+                    <div>
+                      <strong>{result.title}</strong>
+                      <small>{result.subtitle}</small>
+                    </div>
+                  </button>
+                ))
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="navbar-actions">
         <div className="profile-menu-wrapper" ref={profileRef}>

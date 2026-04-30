@@ -4,6 +4,7 @@ import {
   BriefcaseBusiness,
   Building2,
   CalendarDays,
+  ClipboardList,
   ChevronRight,
   GraduationCap,
   HelpCircle,
@@ -27,6 +28,12 @@ const menuItems = [
     path: "/formations",
     icon: CalendarDays,
     roles: ["ROLE_ADMIN", "ROLE_USER"],
+  },
+  {
+    label: "Planning",
+    path: "/planning",
+    icon: ClipboardList,
+    roles: ["ROLE_ADMIN", "ROLE_RESPONSABLE", "ROLE_USER"],
   },
   {
     label: "Participants",

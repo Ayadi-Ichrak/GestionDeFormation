@@ -38,6 +38,21 @@ function formatDateRange(formation) {
   return formation.dateDebut || formation.dateFin;
 }
 
+function addDays(dateValue, days) {
+  if (!dateValue || !days || Number(days) < 1) {
+    return "";
+  }
+
+  const date = new Date(`${dateValue}T00:00:00`);
+  date.setDate(date.getDate() + Number(days) - 1);
+
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+}
+
 function Formations() {
   const [formations, setFormations] = useState([]);
   const [domaines, setDomaines] = useState([]);
@@ -46,12 +61,14 @@ function Formations() {
   const [formData, setFormData] = useState(initialForm);
   const [editingId, setEditingId] = useState(null);
   const [search, setSearch] = useState("");
+  const [participantSearch, setParticipantSearch] = useState("");
   const [domainFilter, setDomainFilter] = useState("");
   const [yearFilter, setYearFilter] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [selectedFormation, setSelectedFormation] = useState(null);
+  const [isFormOpen, setIsFormOpen] = useState(false);
   const formPanelRef = useRef(null);
 
   const loadData = async () => {
@@ -102,6 +119,37 @@ function Formations() {
     });
   }, [formations, search, domainFilter, yearFilter]);
 
+  const selectedParticipants = useMemo(
+    () =>
+      participants.filter((participant) =>
+        formData.participantIds.includes(participant.id?.toString())
+      ),
+    [participants, formData.participantIds]
+  );
+
+  const filteredParticipantOptions = useMemo(() => {
+    const normalizedSearch = participantSearch.trim().toLowerCase();
+
+    if (!normalizedSearch) {
+      return participants;
+    }
+
+    return participants.filter((participant) => {
+      const fullText = [
+        participant.nom,
+        participant.prenom,
+        participant.email,
+        participant.structure?.libelle,
+        participant.profil?.libelle,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+
+      return fullText.includes(normalizedSearch);
+    });
+  }, [participants, participantSearch]);
+
   const summary = useMemo(() => {
     const participantsLinked = formations.reduce(
       (total, formation) => total + (formation.participants?.length || 0),
@@ -146,18 +194,52 @@ function Formations() {
       return;
     }
 
-    setFormData((current) => ({ ...current, [name]: value }));
+    setFormData((current) => {
+      const next = { ...current, [name]: value };
+
+      if (name === "dateDebut" || name === "duree") {
+        next.dateFin = addDays(
+          name === "dateDebut" ? value : next.dateDebut,
+          name === "duree" ? value : next.duree
+        );
+      }
+
+      return next;
+    });
+  };
+
+  const toggleParticipant = (participantId) => {
+    const id = participantId?.toString();
+
+    setFormData((current) => ({
+      ...current,
+      participantIds: current.participantIds.includes(id)
+        ? current.participantIds.filter((selectedId) => selectedId !== id)
+        : [...current.participantIds, id],
+    }));
+  };
+
+  const clearParticipants = () => {
+    setFormData((current) => ({
+      ...current,
+      participantIds: [],
+    }));
   };
 
   const resetForm = () => {
     setFormData(initialForm);
     setEditingId(null);
     setError("");
+    setParticipantSearch("");
+    setIsFormOpen(false);
   };
 
   const handleAddClick = () => {
-    resetForm();
-    formPanelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    setFormData(initialForm);
+    setEditingId(null);
+    setError("");
+    setParticipantSearch("");
+    setIsFormOpen(true);
   };
 
   const handleEdit = (formation) => {
@@ -174,7 +256,8 @@ function Formations() {
       participantIds: (formation.participants || []).map((participant) => participant.id?.toString()),
     });
 
-    formPanelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    setIsFormOpen(true);
+    setParticipantSearch("");
   };
 
   const buildPayload = () => ({
@@ -305,7 +388,7 @@ function Formations() {
         </article>
       </section>
 
-      <section className="crud-layout formations-layout">
+      <section className="crud-layout crud-full-layout formations-layout">
         <div className="crud-main">
           <div className="crud-toolbar panel formations-toolbar">
             <div className="filter-field">
@@ -340,6 +423,11 @@ function Formations() {
                 placeholder="Rechercher une formation..."
               />
             </div>
+
+            <button className="primary-button toolbar-primary-button" type="button" onClick={handleAddClick}>
+              <Plus size={17} />
+              Ajouter
+            </button>
           </div>
 
           <div className="crud-table-card panel">
@@ -418,6 +506,18 @@ function Formations() {
           </div>
         </div>
 
+        {isFormOpen && (
+          <div className="modal-backdrop" role="dialog" aria-modal="true">
+            <div className="modal-panel form-modal">
+              <div className="modal-header">
+                <div>
+                  <h2>{editingId ? "Modifier une formation" : "Ajouter une formation"}</h2>
+                  <p>Domaine, formateur et participants sont lus depuis la base.</p>
+                </div>
+                <button className="modal-close" type="button" onClick={resetForm}>
+                  <X size={18} />
+                </button>
+              </div>
         <aside className="crud-side-panel panel" ref={formPanelRef}>
           <div className="form-title-row">
             <div>
@@ -488,23 +588,82 @@ function Formations() {
               </select>
             </label>
 
-            <label>
-              Participants
-              <select
-                name="participantIds"
-                value={formData.participantIds}
-                onChange={handleChange}
-                multiple
-                className="multi-select"
-              >
-                {participants.map((participant) => (
-                  <option key={participant.id} value={participant.id}>
-                    {`${participant.prenom || ""} ${participant.nom || ""}`.trim()}
-                  </option>
-                ))}
-              </select>
-              <small className="field-hint">Maintenez Ctrl pour sélectionner plusieurs participants.</small>
-            </label>
+            <div className="participant-picker">
+              <div className="participant-picker-header">
+                <div>
+                  <strong>Participants</strong>
+                  <small>Choisissez les inscrits avec la recherche.</small>
+                </div>
+                <span>{formData.participantIds.length} sélectionné(s)</span>
+              </div>
+
+              <div className="search-field participant-picker-search">
+                <Search size={17} />
+                <input
+                  value={participantSearch}
+                  onChange={(event) => setParticipantSearch(event.target.value)}
+                  placeholder="Rechercher un participant..."
+                />
+              </div>
+
+              {selectedParticipants.length > 0 && (
+                <div className="participant-chips">
+                  {selectedParticipants.map((participant) => (
+                    <button
+                      key={participant.id}
+                      type="button"
+                      className="participant-chip"
+                      onClick={() => toggleParticipant(participant.id)}
+                      title="Retirer ce participant"
+                    >
+                      {`${participant.prenom || ""} ${participant.nom || ""}`.trim() || participant.email}
+                      <X size={13} />
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <div className="participant-checklist">
+                {filteredParticipantOptions.map((participant) => {
+                  const fullName =
+                    `${participant.prenom || ""} ${participant.nom || ""}`.trim() || "Participant sans nom";
+                  const checked = formData.participantIds.includes(participant.id?.toString());
+                  const detail =
+                    participant.email ||
+                    participant.structure?.libelle ||
+                    participant.profil?.libelle ||
+                    "Aucun detail";
+
+                  return (
+                    <label key={participant.id} className="participant-check-row">
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => toggleParticipant(participant.id)}
+                      />
+                      <span>
+                        <strong>{fullName}</strong>
+                        <small>{detail}</small>
+                      </span>
+                    </label>
+                  );
+                })}
+
+                {filteredParticipantOptions.length === 0 && (
+                  <p className="state-message compact">Aucun participant trouvé.</p>
+                )}
+              </div>
+
+              {formData.participantIds.length > 0 && (
+                <button
+                  type="button"
+                  className="secondary-button participant-clear-button"
+                  onClick={clearParticipants}
+                >
+                  Tout retirer
+                </button>
+              )}
+            </div>
 
             <div className="form-actions">
               {editingId && (
@@ -518,6 +677,9 @@ function Formations() {
             </div>
           </form>
         </aside>
+            </div>
+          </div>
+        )}
       </section>
 
       {selectedFormation && (

@@ -5,6 +5,7 @@ import Participants from "./pages/Participants";
 import Formations from "./pages/Formations";
 import Formateurs from "./pages/Formateurs";
 import Employeurs from "./pages/Employeurs";
+import Planning from "./pages/Planning";
 import Domaines from "./pages/Domaines";
 import Structures from "./pages/Structures";
 import Profils from "./pages/Profils";
@@ -71,6 +72,15 @@ function App() {
           element={
             <RoleProtectedLayout allowedRoles={TRAINING_MANAGEMENT_ROLES} redirectTo="/dashboard">
               <Formateurs />
+            </RoleProtectedLayout>
+          }
+        />
+
+        <Route
+          path="/planning"
+          element={
+            <RoleProtectedLayout allowedRoles={ALL_ROLES} redirectTo="/login">
+              <Planning />
             </RoleProtectedLayout>
           }
         />

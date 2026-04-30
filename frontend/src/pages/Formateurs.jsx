@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { BriefcaseBusiness, Edit3, Plus, Search, Trash2, UserRoundCheck } from "lucide-react";
+import { BriefcaseBusiness, Edit3, Plus, Search, Trash2, UserRoundCheck, X } from "lucide-react";
 import Pagination, { usePagination } from "../components/Pagination";
 import {
   createFormateur,
@@ -28,6 +28,7 @@ function Formateurs() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [isFormOpen, setIsFormOpen] = useState(false);
 
   const loadData = async () => {
     setLoading(true);
@@ -107,6 +108,7 @@ function Formateurs() {
     setFormData(initialForm);
     setEditingId(null);
     setError("");
+    setIsFormOpen(false);
   };
 
   const handleEdit = (formateur) => {
@@ -119,6 +121,7 @@ function Formateurs() {
       type: formateur.type || "interne",
       employeurId: formateur.employeur?.id?.toString() || "",
     });
+    setIsFormOpen(true);
   };
 
   const buildPayload = () => ({
@@ -210,7 +213,7 @@ function Formateurs() {
         </article>
       </section>
 
-      <section className="crud-layout">
+      <section className="crud-layout crud-full-layout">
         <div className="crud-main">
           <div className="crud-toolbar panel">
             <div className="filter-field">
@@ -230,6 +233,20 @@ function Formateurs() {
                 placeholder="Rechercher un formateur..."
               />
             </div>
+
+            <button
+              className="primary-button toolbar-primary-button"
+              type="button"
+              onClick={() => {
+                setFormData(initialForm);
+                setEditingId(null);
+                setError("");
+                setIsFormOpen(true);
+              }}
+            >
+              <Plus size={17} />
+              Ajouter
+            </button>
           </div>
 
           <div className="crud-table-card panel">
@@ -297,6 +314,17 @@ function Formateurs() {
           </div>
         </div>
 
+        {isFormOpen && (
+          <div className="modal-backdrop" role="dialog" aria-modal="true">
+            <div className="modal-panel form-modal">
+              <div className="modal-header">
+                <div>
+                  <h2>{editingId ? "Modifier un formateur" : "Ajouter un formateur"}</h2>
+                </div>
+                <button className="modal-close" type="button" onClick={resetForm}>
+                  <X size={18} />
+                </button>
+              </div>
         <aside className="crud-side-panel panel">
           <div className="form-title-row">
             <div>
@@ -366,6 +394,9 @@ function Formateurs() {
             </div>
           </form>
         </aside>
+            </div>
+          </div>
+        )}
       </section>
     </div>
   );
