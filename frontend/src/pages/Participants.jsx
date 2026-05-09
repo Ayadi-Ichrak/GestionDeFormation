@@ -32,6 +32,8 @@ function Participants() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [showErrorModal, setShowErrorModal] = useState(false);
+  const [modalErrorMessage, setModalErrorMessage] = useState("");
 
   const loadData = async () => {
     setError("");
@@ -175,7 +177,8 @@ function Participants() {
       await deleteParticipant(participant.id);
       await loadData();
     } catch (err) {
-      setError("Suppression impossible. Ce participant est peut-être lié à une formation.");
+      setModalErrorMessage("Suppression impossible. Ce participant est lié à une ou plusieurs formations.");
+      setShowErrorModal(true);
     }
   };
 
@@ -407,6 +410,38 @@ function Participants() {
           </div>
         )}
       </section>
+
+      {showErrorModal && (
+        <div className="modal-backdrop" onClick={() => setShowErrorModal(false)}>
+          <div className="modal-panel" style={{ maxWidth: '450px' }} onClick={e => e.stopPropagation()}>
+            <div className="modal-header" style={{ borderBottom: 'none', paddingBottom: '10px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div style={{ background: '#fee2e2', color: '#dc2626', padding: '8px', borderRadius: '50%' }}>
+                  <X size={20} />
+                </div>
+                <h2 style={{ margin: 0, color: '#111827', fontSize: '18px' }}>Action impossible</h2>
+              </div>
+              <button className="modal-close" onClick={() => setShowErrorModal(false)}>
+                <X size={18} />
+              </button>
+            </div>
+            <div style={{ padding: '0 24px 24px' }}>
+              <p style={{ color: '#4b5563', fontSize: '14px', lineHeight: '1.5', margin: '0 0 20px' }}>
+                {modalErrorMessage}
+              </p>
+              <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                <button 
+                  className="primary-button" 
+                  onClick={() => setShowErrorModal(false)}
+                  style={{ minHeight: '40px' }}
+                >
+                  D'accord
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

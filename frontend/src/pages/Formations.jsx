@@ -69,6 +69,8 @@ function Formations() {
   const [error, setError] = useState("");
   const [selectedFormation, setSelectedFormation] = useState(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [showErrorModal, setShowErrorModal] = useState(false);
+  const [modalErrorMessage, setModalErrorMessage] = useState("");
   const formPanelRef = useRef(null);
 
   const loadData = async () => {
@@ -321,7 +323,8 @@ function Formations() {
       await deleteFormation(formation.id);
       await loadData();
     } catch {
-      setError("Suppression impossible. Vérifiez que la formation n'est pas liée à d'autres données.");
+      setModalErrorMessage("Suppression impossible. Cette formation est liée à d'autres données (participants, planning).");
+      setShowErrorModal(true);
     }
   };
 
@@ -734,6 +737,38 @@ function Formations() {
                 <Download size={17} />
                 Exporter Excel
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showErrorModal && (
+        <div className="modal-backdrop" onClick={() => setShowErrorModal(false)}>
+          <div className="modal-panel" style={{ maxWidth: '450px' }} onClick={e => e.stopPropagation()}>
+            <div className="modal-header" style={{ borderBottom: 'none', paddingBottom: '10px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div style={{ background: '#fee2e2', color: '#dc2626', padding: '8px', borderRadius: '50%' }}>
+                  <X size={20} />
+                </div>
+                <h2 style={{ margin: 0, color: '#111827', fontSize: '18px' }}>Action impossible</h2>
+              </div>
+              <button className="modal-close" onClick={() => setShowErrorModal(false)}>
+                <X size={18} />
+              </button>
+            </div>
+            <div style={{ padding: '0 24px 24px' }}>
+              <p style={{ color: '#4b5563', fontSize: '14px', lineHeight: '1.5', margin: '0 0 20px' }}>
+                {modalErrorMessage}
+              </p>
+              <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                <button 
+                  className="primary-button" 
+                  onClick={() => setShowErrorModal(false)}
+                  style={{ minHeight: '40px' }}
+                >
+                  D'accord
+                </button>
+              </div>
             </div>
           </div>
         </div>
